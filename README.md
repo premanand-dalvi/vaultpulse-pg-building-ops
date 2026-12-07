@@ -1,82 +1,91 @@
 # VaultPulse PG & Building Command
 
 [![Cloud](https://img.shields.io/badge/Cloud-AWS%20EKS%20%7C%20Route%2053-FF9900?style=for-the-badge&logo=amazonaws)](https://aws.amazon.com/)
+[![IaC](https://img.shields.io/badge/IaC-Terraform-7B42BC?style=for-the-badge&logo=terraform)](https://www.terraform.io/)
 [![Containers](https://img.shields.io/badge/Containers-Docker%20%7C%20Kubernetes-326CE5?style=for-the-badge&logo=kubernetes)](https://kubernetes.io/)
-[![CI/CD](https://img.shields.io/badge/CI%2FCD-Jenkins%20%7C%20Trivy-D24939?style=for-the-badge&logo=jenkins)](https://www.jenkins.io/)
+[![CI/CD](https://img.shields.io/badge/CI%2FCD-Jenkins%20%7C%20SonarQube%20%7C%20Trivy-D24939?style=for-the-badge&logo=jenkins)](https://www.jenkins.io/)
 [![Stack](https://img.shields.io/badge/Stack-Spring%20Boot%20%7C%20React%20%7C%20PostgreSQL-10B981?style=for-the-badge)](#tech-stack)
 
-**VaultPulse PG & Building Command** is a full-stack PG hostel and residential building operations platform built on **AWS EKS (`ap-south-1`)**, **Spring Boot**, **React (Vite)**, and **PostgreSQL**, delivered through an automated **Jenkins + Trivy + Docker + Kubernetes** pipeline.
+**VaultPulse PG & Building Command** is a full-stack PG hostel and residential building operations platform deployed on **AWS EKS (`ap-south-1`)** using **Terraform**, **Jenkins**, **SonarQube**, **Docker**, **Trivy**, and **Kubernetes** (with Helm chart support).
 
-* **Live Production Domain:** `https://premanand.online`
-* **Primary Focus:** Zero-spreadsheet PG/Building bed management, owner passkey protection, resident self-service, and DevSecOps cloud deployment.
+* **Demo Status:** Live demo on request *(EKS worker nodes are scaled to `0` or torn down when idle to optimize AWS costs)*
+* **Architecture Focus:** Infrastructure as Code, automated CI/CD with code quality and container vulnerability scanning, Kubernetes workload orchestration, and role-based PG/building operations.
 
 ---
 
-## Visual Overview
+## Project Screenshots & Pipeline Proof
 
-![Modern Residential Building Elevation](https://thearchitectsdiary.com/wp-content/uploads/2022/11/JD-Architects-1.jpg)
+### 1. Owner / Building Admin Command Center
+![Owner Command Center](docs/images/01-owner-dashboard.png)
+
+### 2. Customer / Resident Self-Service Portal
+![Resident Self-Service Portal](docs/images/02-resident-portal.png)
+
+### 3. Jenkins Automated CI/CD & EKS Deployment Pipeline
+![Jenkins CI/CD Pipeline](docs/images/03-cicd-pipeline.png)
 
 ---
 
 ## Problem Statement & Solution
 
-Managing PG accommodations, shared rooms, individual beds, monthly rent collection, electricity meter splits, room-leave requests, visitor passes, and resident complaints across manual registers or chat threads causes missed payments and poor visibility.
+Managing PG accommodations, shared rooms, individual beds, monthly rent collection, electricity meter splits, room-leave requests, visitor passes, and resident complaints across spreadsheets or chat threads causes missed payments and poor operational tracking.
 
-**VaultPulse PG & Building Command** solves this with strict role isolation:
-* **Protected Owner Vault:** Only the building owner with the valid security passkey (`prem2005`) can unlock the admin command center.
-* **Admin-Approved Resident Portal:** Only residents whose email is added by the owner can log in—unauthorized visitors are blocked automatically.
-* **Real-Time Telemetry KPIs:** Live counters for Total Beds, Occupied/Booked Beds, Vacant Beds, Collected Rent, Pending Rent, Electricity Meter Units, and Open Tickets.
+**VaultPulse PG & Building Command** separates **Owner Control** from **Resident Self-Service**:
+* **Protected Owner Vault:** Secured via an owner passkey injected at runtime through **Kubernetes Secrets** (`OWNER_PASSKEY`), never hardcoded in source control.
+* **Admin-Approved Resident Portal:** Only residents whose email is explicitly added by the owner can sign in.
+* **Real-Time Operational Metrics:** Live tracking for Total Beds, Occupied vs. Vacant Beds, Collected vs. Pending Rent, Electricity Meter Units, and Open Tickets.
 
 ---
 
-## Detailed Feature Breakdown
+## Core Features
 
 ### 1. Owner / Building Admin Command Center (`ADMIN`)
-* **Dedicated Owner Passkey Gate:** Separate owner login screen requiring the owner security password before issuing an admin session.
-* **Interactive Building & Room Map:** Filter by building name, view floor-wise room cards, and click any individual bed card to inspect or edit it immediately.
-* **Complete Room & Bed CRUD:**
-  * Add new rooms and beds with building, floor, room number, bed code, monthly rent, and optional resident details.
-  * Update resident assignment, phone/email, rent amount, electricity meter units (`INR 9/unit` auto-split), occupancy status (`VACANT`, `OCCUPIED`, `LEAVE_REQUESTED`), and rent status (`PAID`, `PENDING`).
-  * Delete retired beds or rooms cleanly.
-* **Authorized Customer Roster:** Add or revoke resident emails and link them to their room and bed.
-* **Building Notice Board:** Publish announcements (water tank cleaning, rent due reminders, maintenance alerts) visible to all residents.
-* **Unified Resident Inbox:** View rent payment receipts, room leave requests, visitor gate passes, maintenance complaints, and direct messages—reply and mark tickets `RESOLVED`.
-* **Statement Export:** One-click export of building occupancy and rent summary (`vaultpulse-pg-statement.txt`).
+* **Secret-Backed Owner Authentication:** Validates owner passkey against environment configuration loaded from Kubernetes Secrets.
+* **Interactive Building & Room Map:** Filter by building, inspect floors and rooms, and select any bed card to update details.
+* **Complete Room & Bed CRUD:** Add rooms/beds, assign residents, update monthly rent and electricity meter units (`INR 9/unit` auto-split), update occupancy (`VACANT`, `OCCUPIED`, `LEAVE_REQUESTED`) or rent status (`PAID`, `PENDING`), and remove units.
+* **Authorized Customer Roster:** Add or revoke approved resident emails linked to specific rooms and beds.
+* **Notice Board & Unified Inbox:** Broadcast building announcements and resolve resident rent receipts, leave requests, visitor gate passes, and maintenance tickets.
 
 ### 2. Customer / Resident Self-Service Portal (`CUSTOMER`)
-* **Owner-Verified Login:** Sign in using an owner-approved resident email address.
-* **Room, Bed & Utility Breakdown:** View assigned building, floor, room, bed code, base monthly rent, electricity meter units, utility share, and live payment status.
-* **One-Click Rent + Utility Payment:** Pay total monthly dues directly from the portal, automatically generating a payment receipt in the owner inbox.
-* **Room Leave / Vacating Notice:** Submit a vacating request with reason/date, updating bed status to `LEAVE_REQUESTED` and alerting the owner.
-* **Visitor Gate Pass Request:** Submit guest name and visit purpose for owner logging.
-* **Direct Messaging, Complaints & Feedback:** Send messages or maintenance issues directly to the owner and track admin replies.
+* **Owner-Verified Email Sign-In:** Access restricted to approved resident email addresses.
+* **Room, Bed & Utility Breakdown:** View assigned building, floor, room, bed, monthly rent, meter units, utility share, and payment status.
+* **Self-Service Actions:** Pay monthly rent + utility share, submit room-leave requests, raise visitor gate passes, and send complaints/messages to the owner.
 
 ---
 
-## System Architecture & CI/CD Pipeline
+## Repository Structure
+
+    vaultpulse-pg-building-ops/
+    ├── terraform/
+    │   └── main.tf                  # VPC, subnets, IAM roles, and AWS EKS cluster provisioning
+    ├── jenkins/
+    │   ├── Jenkinsfile.infra        # Terraform init, plan, manual approval, and apply pipeline
+    │   └── Jenkinsfile.app          # Maven build, SonarQube scan, Docker build, Trivy scan & EKS deploy
+    ├── k8s/                         # Kubernetes Deployments, Services, StatefulSet, PVC, ConfigMap & Secret template
+    ├── helm/                        # Helm chart templates & values for templated Kubernetes releases
+    ├── backend/                     # Spring Boot REST API
+    ├── frontend/                    # React + Vite frontend
+    ├── docs/images/                 # Application & pipeline screenshots
+    └── README.md
+
+---
+
+## Architecture & CI/CD Flow
 
     Developer (GitHub main)
             |
-            v
-    Jenkins CI/CD Pipeline
-      |-- Stage 1: Maven Build & Unit/Compile Verification (Spring Boot)
-      |-- Stage 2: Docker Image Build (Backend & Frontend)
-      |-- Stage 3: Trivy Container & Filesystem Security Scan
-      |-- Stage 4: Artifact / Image Registry Push
+            +---> [1] Jenkins Infrastructure Pipeline (jenkins/Jenkinsfile.infra)
+            |           └── Terraform Init -> Plan -> Approval -> Apply (AWS VPC + EKS)
             |
-            v
-    AWS EKS Cluster (ap-south-1)
-      |-- Frontend Deployment (React + Nginx)
-      |-- Backend Deployment (Spring Boot REST API)
-      |-- PostgreSQL StatefulSet + PersistentVolumeClaim
-            |
-            v
-    AWS Route 53 DNS (premanand.online)
-
-### Pipeline Stages Summary
-1. **Infrastructure Provisioning (`VaultPulse-01-Infra-EKS`):** Terraform provisions VPC, subnets, IAM roles, and the AWS EKS cluster.
-2. **Build, Quality & Security (`VaultPulse-02-Build-Quality-S3`):** Compiles Java/React code, runs Trivy vulnerability scans, and packages container images.
-3. **Continuous Deployment (`VaultPulse-03-CD-Deploy-EKS`):** Applies Kubernetes manifests to roll out zero-downtime updates to EKS.
+            +---> [2] Jenkins Application CI/CD Pipeline (jenkins/Jenkinsfile.app)
+                        ├── Maven Build & Compile Verification (Spring Boot)
+                        ├── SonarQube Static Code Quality Analysis
+                        ├── Docker Image Build & Registry Push (Backend & Frontend)
+                        ├── Trivy Container & Filesystem Security Scan
+                        └── Helm / Kubernetes Rolling Deployment to AWS EKS (vaultpulse namespace)
+                              ├── Frontend (React + Nginx)
+                              ├── Backend (Spring Boot REST API)
+                              └── PostgreSQL (StatefulSet + EBS PersistentVolumeClaim)
 
 ---
 
@@ -84,11 +93,12 @@ Managing PG accommodations, shared rooms, individual beds, monthly rent collecti
 
 | Layer | Technologies Used |
 | :--- | :--- |
-| **Frontend** | React, Vite, Axios, Custom Glassmorphism CSS, Inline SVG Brand Logo |
+| **Frontend** | React, Vite, Axios, Nginx |
 | **Backend** | Java 17+, Spring Boot, Spring Web, Spring Data JPA |
-| **Database** | PostgreSQL (Persistent Storage on Kubernetes) |
-| **Cloud & Networking** | AWS EKS (`ap-south-1`), AWS Route 53 (`premanand.online`), Terraform |
-| **DevSecOps & CI/CD** | Jenkins (`.jdp`), Docker, Trivy Vulnerability Scanner, Kubernetes |
+| **Database** | PostgreSQL (`StatefulSet` + AWS EBS `PersistentVolumeClaim`) |
+| **Infrastructure as Code** | Terraform (`AWS VPC`, `IAM`, `EKS`) |
+| **CI/CD & DevSecOps** | Jenkins (`Declarative Pipelines`), Maven, SonarQube, Docker, Trivy |
+| **Orchestration & Cloud** | AWS EKS (`ap-south-1`), Kubernetes (`ConfigMap`, `Secret`, `Ingress`), Helm, Route 53 |
 
 ---
 
@@ -96,7 +106,7 @@ Managing PG accommodations, shared rooms, individual beds, monthly rent collecti
 
 | Method | Endpoint | Purpose |
 | :--- | :--- | :--- |
-| `POST` | `/api/pg/auth/owner-login` | Validates owner security passkey and opens Admin session |
+| `POST` | `/api/pg/auth/owner-login` | Validates owner passkey and opens Admin session |
 | `POST` | `/api/pg/auth/customer-login` | Verifies owner-approved resident email |
 | `GET / POST` | `/api/pg/units` | List all rooms/beds or add a new bed |
 | `PUT / DELETE` | `/api/pg/units/{id}` | Update or remove a specific room/bed |
@@ -110,20 +120,15 @@ Managing PG accommodations, shared rooms, individual beds, monthly rent collecti
 
 ---
 
-## Operations, Monitoring & Cost Hygiene
+## Operations & AWS Cost Optimization
 
-### Kubernetes Health Verification
-    kubectl get pods -A
-    kubectl get svc,ingress -A
-
-### Website Uptime & Log Monitoring
-* **Uptime Monitoring:** Configure an HTTP monitor (e.g., UptimeRobot or AWS CloudWatch Synthetics) against `https://premanand.online` to detect downtime immediately.
-* **Application Logs:** Inspect backend Spring Boot logs via `kubectl logs` for authentication or database events.
-* **AWS Cost Optimization:** Scale EKS worker node groups to `0` (`desiredSize=0`) when demos or testing sessions are finished to prevent idle EC2 charges.
+* **Cluster Health Checks:** Verify workload readiness via `kubectl get pods,svc,ingress -n vaultpulse` and inspect backend logs via `kubectl logs`.
+* **Endpoint Monitoring:** External HTTP health checks configured via UptimeRobot during active demo windows.
+* **Cost Discipline:** EKS managed node groups are scaled down to `0` (`desiredSize=0`) or torn down after testing/demos to eliminate idle EC2 billing.
 
 ---
 
 ## Author
 
-**Premanand Dalavi** — Cloud & DevOps Engineer  
+**Premanand Dalvi** — Cloud & DevOps Engineer  
 GitHub: [https://github.com/premanand-dalvi](https://github.com/premanand-dalvi)
