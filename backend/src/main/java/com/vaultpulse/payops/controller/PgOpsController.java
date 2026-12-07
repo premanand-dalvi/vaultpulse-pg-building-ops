@@ -4,6 +4,7 @@ import com.vaultpulse.payops.model.*;
 import com.vaultpulse.payops.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
@@ -12,7 +13,8 @@ import java.util.*;
 @RequestMapping("/api/pg")
 public class PgOpsController {
 
-    private static final String OWNER_SECRET = "prem2005";
+    @Value("${OWNER_PASSKEY:changeme}")
+    private String OWNER_SECRET;
 
     @Autowired
     private PgUnitRepository unitRepository;
