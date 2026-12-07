@@ -18,6 +18,10 @@ spec:
           image: premananddalvi2005/vaultpulse-backend:latest
           ports:
             - containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: vaultpulse-secret
+                optional: true
 ---
 apiVersion: v1
 kind: Service

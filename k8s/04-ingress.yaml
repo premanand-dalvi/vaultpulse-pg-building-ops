@@ -3,8 +3,6 @@ kind: Ingress
 metadata:
   name: vaultpulse-ingress
   namespace: vaultpulse
-  annotations:
-    kubernetes.io/ingress.class: nginx
 spec:
   ingressClassName: nginx
   rules:
